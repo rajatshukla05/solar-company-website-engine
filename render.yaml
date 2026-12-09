@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: canopy-solar-api
+    runtime: node
+    plan: starter
+    buildCommand: npm install && npm run build -w @solar/core && npm run build -w backend
+    startCommand: npm run start -w backend
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: REPORT_TOKEN_SECRET
+        sync: false
+      - key: CLIENT_URL
+        sync: false
