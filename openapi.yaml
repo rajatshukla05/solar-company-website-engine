@@ -1,0 +1,282 @@
+openapi: 3.1.0
+info:
+  title: Canopy Solar — Lead Engine & Roof Designer API
+  version: 0.1.0
+  description: REST API for rooftop solar geometry analysis, server-authoritative estimation, lead capture, site-visit booking, CRM, CMS, and versioned settings.
+servers:
+  - url: http://localhost:4000
+    description: Local Express API
+paths:
+  /health:
+    get:
+      summary: Service and database readiness check
+      responses:
+        '200':
+          description: Database connected
+        '503':
+          description: Database unavailable
+  /api/v1/auth/login:
+    post:
+      summary: Staff sign in (Admin / Sales)
+      responses:
+        '200':
+          description: Bearer JWT and user summary
+        '401':
+          description: Invalid credentials
+  /api/v1/auth/me:
+    get:
+      summary: Current authenticated staff user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Authenticated user info
+  /api/v1/auth/logout:
+    post:
+      summary: Revoke current JWT session
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logged out
+  /api/v1/public/settings/calculator:
+    get:
+      summary: Active public calculator settings (no internal metadata)
+      responses:
+        '200':
+          description: Public settings snapshot
+  /api/v1/public/geocode:
+    get:
+      summary: Address search via configured geocoder adapter
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching locations
+  /api/v1/public/roof/analyze:
+    post:
+      summary: Analyze roof and obstacle GeoJSON polygons
+      responses:
+        '200':
+          description: Geodesic area and theoretical panel capacity
+  /api/v1/public/roof/layout:
+    post:
+      summary: Generate physically scaled obstacle-aware panel rectangles
+      responses:
+        '200':
+          description: Panel layout GeoJSON and feasible panel count
+  /api/v1/public/calculate:
+    post:
+      summary: Server-authoritative solar cost, subsidy, and 25-year savings estimate
+      responses:
+        '200':
+          description: Full calculation result
+  /api/v1/public/leads:
+    post:
+      summary: Capture lead with 7-day phone deduplication and immutable estimate snapshot
+      responses:
+        '201':
+          description: Lead saved with signed booking and report tokens
+  /api/v1/public/slots:
+    get:
+      summary: List available future site-visit slots
+      parameters:
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Available slots
+  /api/v1/public/bookings:
+    post:
+      summary: Confirm a site-visit booking atomically using signed booking token
+      responses:
+        '201':
+          description: Booking confirmed
+        '409':
+          description: Slot full or already booked
+  /api/v1/public/bookings/{id}/cancel:
+    post:
+      summary: Cancel a site-visit booking using signed booking token
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Booking cancelled
+  /api/v1/public/report/{leadId}.pdf:
+    get:
+      summary: Download branded PDF estimate report using signed report token
+      parameters:
+        - in: path
+          name: leadId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: token
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: PDF document
+  /api/v1/public/projects:
+    get:
+      summary: List published projects
+      responses:
+        '200':
+          description: Paginated projects
+  /api/v1/public/projects/{slug}:
+    get:
+      summary: Project detail by slug
+      responses:
+        '200':
+          description: Project record
+  /api/v1/public/faqs:
+    get:
+      summary: List published FAQs
+      responses:
+        '200':
+          description: Paginated FAQs
+  /api/v1/public/posts:
+    get:
+      summary: List published blog posts
+      responses:
+        '200':
+          description: Paginated blog posts
+  /api/v1/public/posts/{slug}:
+    get:
+      summary: Blog post detail by slug
+      responses:
+        '200':
+          description: Blog post record
+  /api/v1/public/testimonials:
+    get:
+      summary: List verified, consented testimonials
+      responses:
+        '200':
+          description: Paginated testimonials
+  /api/v1/admin/leads:
+    get:
+      summary: List leads (Admin sees all, Sales sees assigned only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Paginated leads
+  /api/v1/admin/leads/export.csv:
+    get:
+      summary: Export leads as formula-safe CSV (Admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: CSV file
+  /api/v1/admin/leads/{id}:
+    get:
+      summary: Lead detail with saved roof geometry and estimate snapshots
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lead record
+    patch:
+      summary: Update lead stage, assignee, or follow-up with optimistic stage check
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Updated lead
+  /api/v1/admin/leads/{id}/notes:
+    post:
+      summary: Add timeline note to lead
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Updated lead
+  /api/v1/admin/leads/{id}/reminders:
+    post:
+      summary: Schedule next follow-up reminder
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Updated lead
+  /api/v1/admin/leads/{id}/quote:
+    post:
+      summary: Upload PDF quote (multipart/form-data)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Updated lead with quote metadata
+  /api/v1/admin/analytics:
+    get:
+      summary: CRM pipeline KPIs and breakdowns (Admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Analytics summary
+  /api/v1/admin/settings:
+    get:
+      summary: Current settings and version history (Admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Settings + version history
+    put:
+      summary: Insert immutable new settings version (Admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: New settings version
+  /api/v1/admin/slots:
+    get:
+      summary: List site-visit slots (Admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Paginated slots
+    post:
+      summary: Create site-visit slot (Admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Created slot
+  /api/v1/admin/users:
+    get:
+      summary: List staff users (Admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Paginated users
+    post:
+      summary: Create staff user (Admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: Created user
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
